@@ -14,13 +14,13 @@ export default function Certifications() {
   const yHeaderBg = useTransform(scrollYProgress, [0, 1], [0, 300]);
 
   return (
-    <div className="relative min-h-screen pt-32 pb-24 px-4 md:px-12 bg-bg text-fg">
+    <div className="relative min-h-screen pt-32 flex flex-col">
       {/* Background decoration */}
       <motion.div style={{ y: yHeaderBg }} className="fixed top-20 right-0 text-[12vw] font-sans text-surface opacity-30 pointer-events-none select-none z-0">
         CERTIFICATIONS
       </motion.div>
 
-      <div className="relative z-10 max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-12 pb-24 flex-1">
         {/* Header */}
         <div className="mb-16 md:mb-24">
           <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-accent font-mono text-sm mb-8 transition-colors group">

@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowLeft, ExternalLink, CalendarDays } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { experiencesData } from '../data/experiences';
+import { LampContainer } from '../components/ui/lamp';
 
 export default function ExperienceDetails() {
   const { id } = useParams();
@@ -34,28 +35,39 @@ export default function ExperienceDetails() {
   }
 
   return (
-    <div className="relative min-h-screen pt-32 pb-24 px-4 md:px-12">
+    <div className="relative min-h-screen pb-24">
       {/* Background decoration */}
       <motion.div style={{ y: yHeaderBg }} className="fixed top-20 right-0 text-[12vw] font-sans text-surface opacity-30 pointer-events-none select-none z-0">
         EXPERIENCE
       </motion.div>
 
-      <div className="relative z-10 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-16 md:mb-24">
-          <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-accent font-mono text-sm mb-8 transition-colors group">
-            <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            cd ../home
-          </Link>
-          
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-sans text-stroke tracking-tighter mb-6">
-            CASE<br/>STUDY
-          </h1>
-          <div className="font-mono text-muted text-sm md:text-base border-l-2 border-accent pl-4 py-1 max-w-2xl">
-            // Detailed analysis of professional role<br/>
-            // Verifiable proofs and outcomes
-          </div>
-        </div>
+      {/* Lamp Hero Header */}
+      <div className="pt-24 px-4 md:px-12">
+        <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-accent font-mono text-sm mb-4 transition-colors group relative z-10">
+          <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+          cd ../home
+        </Link>
+      </div>
+
+      <section className="relative z-10">
+        <LampContainer>
+          <motion.div
+            initial={{ opacity: 0.5, y: 60 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.8, ease: "easeInOut" }}
+            className="flex flex-col items-center text-center"
+          >
+            <h1 className="text-5xl md:text-7xl lg:text-8xl font-sans text-stroke tracking-tighter mb-3">
+              CASE STUDY
+            </h1>
+            <div className="font-mono text-muted text-xs md:text-sm">
+              // Detailed analysis of professional role
+            </div>
+          </motion.div>
+        </LampContainer>
+      </section>
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-12 mt-8">
 
         <section className="relative">
           {/* Sticky Header for Role */}
