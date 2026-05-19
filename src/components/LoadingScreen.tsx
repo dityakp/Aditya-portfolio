@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import VaporizeTextCycle, { Tag } from './ui/vaporize-text';
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -9,31 +10,44 @@ interface LoadingScreenProps {
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [text, setText] = useState('ESTABLISHING_CONNECTION...');
+  const [showVaporize, setShowVaporize] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress(p => {
-        if (p >= 100) {
-          clearInterval(interval);
-          setTimeout(onComplete, 500);
-          return 100;
-        }
-        // Smooth logarithmic-feeling progress
-        const increment = p > 80 ? Math.random() * 2 : Math.random() * 15 + 5;
-        return Math.min(100, p + increment);
-      });
-    }, 100);
+    // Use rAF + performance.now() so progress speed is time-based,
+    // not tick-based — works identically at 60hz, 90hz, 120hz, 144hz.
+    let rafId: number;
+    let startTime: number | null = null;
+    const TOTAL_DURATION = 2000; // ms to reach 100%
+    let completed = false;
 
-    const textTimeout1 = setTimeout(() => {
-      setText('VERIFYING_CREDENTIALS...');
-    }, 600);
+    const tick = (now: number) => {
+      if (!startTime) startTime = now;
+      const elapsed = now - startTime;
 
-    const textTimeout2 = setTimeout(() => {
-      setText('INITIALIZING_WORKSPACE...');
-    }, 1400);
+      // Logarithmic curve: fast start, slow finish — same feel as before
+      const linear = Math.min(elapsed / TOTAL_DURATION, 1);
+      const eased = 1 - Math.pow(1 - linear, 2.5); // ease-out power curve
+      const next = Math.min(Math.round(eased * 100), 100);
+
+      setProgress(next);
+
+      if (next >= 100 && !completed) {
+        completed = true;
+        setShowVaporize(true);
+        setTimeout(onComplete, 2500);
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    const textTimeout1 = setTimeout(() => setText('VERIFYING_CREDENTIALS...'), 600);
+    const textTimeout2 = setTimeout(() => setText('INITIALIZING_WORKSPACE...'), 1400);
 
     return () => {
-      clearInterval(interval);
+      cancelAnimationFrame(rafId);
       clearTimeout(textTimeout1);
       clearTimeout(textTimeout2);
     };
@@ -50,21 +64,51 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
       <div className="w-full max-w-md px-8 relative z-10 flex flex-col items-center">
         
-        {/* Logo / Title */}
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-2xl md:text-3xl font-sans font-bold tracking-tighter mb-12 flex items-baseline"
-        >
-          AKP<span className="text-accent animate-pulse">.</span>
-        </motion.div>
+        {/* Logo — same position & size, vaporizes in place when done */}
+        <div className="mb-12 relative" style={{ width: '120px', height: '40px' }}>
+          {/* Original static logo — hidden once vaporize starts */}
+          {!showVaporize && (
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-2xl md:text-3xl font-sans font-bold tracking-tighter flex items-baseline justify-center w-full"
+            >
+              AKP<span className="text-accent animate-pulse">.</span>
+            </motion.div>
+          )}
+
+          {/* Vaporize overlay — same spot, same text */}
+          {showVaporize && (
+            <div className="absolute inset-0">
+              <VaporizeTextCycle
+                texts={["AKP."]}
+                font={{
+                  fontFamily: "'Geist Variable', sans-serif",
+                  fontSize: "30px",
+                  fontWeight: 700,
+                }}
+                color="rgb(255, 255, 255)"
+                spread={5}
+                density={5}
+                animation={{
+                  vaporizeDuration: 1.8,
+                  fadeInDuration: 10,
+                  waitDuration: 10,
+                }}
+                direction="left-to-right"
+                alignment="center"
+                tag={Tag.H1}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Progress Bar Container */}
         <div className="w-full relative">
           
           {/* Top text info */}
           <div className="flex justify-between items-end mb-3 font-mono text-[10px] md:text-xs tracking-[0.2em] text-muted uppercase">
-            <span className="opacity-70">{text}</span>
+            <span className="opacity-70">{showVaporize ? 'ACCESS_GRANTED' : text}</span>
             <span className="text-accent font-bold tracking-widest">{Math.floor(progress)}%</span>
           </div>
 

@@ -37,11 +37,11 @@ const FluidBackground = () => {
       });
     }
 
-    // Throttle mousemove to ~30fps to reduce event dispatch overhead
+    // Throttle mousemove to ~120fps to ensure smooth tracking on 144Hz monitors
     let lastMove = 0;
     const handleMouseMove = (e: MouseEvent) => {
       const now = performance.now();
-      if (now - lastMove < 32) return; // Skip if <32ms since last event
+      if (now - lastMove < 8) return; // Skip if <8ms since last event
       lastMove = now;
       if (canvasRef.current) {
         const event = new MouseEvent('mousemove', {
@@ -91,9 +91,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    let rafId = requestAnimationFrame(raf);
 
     // Add Firefox class for CSS optimizations
     if (navigator.userAgent.includes('Firefox')) {
@@ -101,6 +101,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      cancelAnimationFrame(rafId);
       lenis.destroy();
     };
   }, []);
