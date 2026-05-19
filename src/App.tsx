@@ -80,7 +80,8 @@ const RobotWidget = memo(() => {
 
   return (
     <motion.div
-      className="fixed -bottom-2 right-0 w-[200px] h-[200px] md:w-[240px] md:h-[240px] z-[9999] pointer-events-none"
+      initial={false}
+      className="fixed -bottom-2 right-0 w-[200px] h-[200px] md:w-[240px] md:h-[240px] z-[50] pointer-events-none"
       animate={shaking ? {
         x: [0, -5, 5, -4, 4, -3, 3, -2, 2, 0],
         y: [0,  2, -2,  2, -2,  1, -1,  1, -1, 0],
@@ -111,7 +112,7 @@ const App = () => {
       </AnimatePresence>
 
       {/* Robot is its own isolated subtree — clicks don't bubble up to re-render App */}
-      {!isLoading && <RobotWidget />}
+      <RobotWidget />
 
       <Layout>
         <AnimatedRoutes />
