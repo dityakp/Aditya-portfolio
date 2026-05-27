@@ -88,6 +88,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       wheelMultiplier: 1,
       touchMultiplier: 2,
     });
+    
+    // @ts-ignore
+    window.lenis = lenis;
 
     function raf(time: number) {
       lenis.raf(time);
@@ -103,6 +106,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      // @ts-ignore
+      delete window.lenis;
     };
   }, []);
 

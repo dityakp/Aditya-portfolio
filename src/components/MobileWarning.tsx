@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Monitor, Smartphone, ChevronRight } from 'lucide-react';
 
@@ -6,13 +6,65 @@ const MobileWarning = () => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    // Check if the device is a mobile or tablet
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
     if (isMobile) {
       setShow(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!show) return;
+
+    // --- 1. Freeze body in place (used by Bootstrap, Material UI, etc.) ---
+    const scrollY = window.scrollY;
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.overflow = 'hidden';
+
+    // --- 2. Kill scroll events BEFORE Lenis sees them ---
+    // stopImmediatePropagation ensures no other listener on window fires
+    const killEvent = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('wheel', killEvent, { capture: true, passive: false });
+    window.addEventListener('touchmove', killEvent, { capture: true, passive: false });
+    window.addEventListener('scroll', killEvent, { capture: true, passive: false });
+
+    // --- 3. Stop Lenis (poll in case it initializes after us) ---
+    const stopLenis = () => {
+      // @ts-ignore
+      if (window.lenis) { window.lenis.stop(); return true; }
+      return false;
+    };
+    stopLenis();
+    const poll = setInterval(() => { if (stopLenis()) clearInterval(poll); }, 100);
+    setTimeout(() => clearInterval(poll), 3000); // safety: stop polling after 3s
+
+    return () => {
+      // Restore body
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, scrollY);
+
+      // Remove event blockers
+      window.removeEventListener('wheel', killEvent, true as any);
+      window.removeEventListener('touchmove', killEvent, true as any);
+      window.removeEventListener('scroll', killEvent, true as any);
+
+      // Restart Lenis
+      // @ts-ignore
+      if (window.lenis) window.lenis.start();
+      clearInterval(poll);
+    };
+  }, [show]);
 
   const handleContinue = () => {
     setShow(false);
@@ -26,6 +78,7 @@ const MobileWarning = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-3xl p-4"
+          style={{ touchAction: 'none', overscrollBehavior: 'none' }}
         >
           <motion.div
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -73,3 +126,4 @@ const MobileWarning = () => {
 };
 
 export default MobileWarning;
+
