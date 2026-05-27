@@ -161,10 +161,9 @@ export default function Home() {
           </motion.div>
         </motion.div>
 
-        {/* Avatar Container */}
         <motion.div
           style={{ y: yAvatar }}
-          className="absolute top-16 right-2 sm:top-1/4 sm:right-4 md:right-32 z-30 flex flex-col items-center gap-4 md:gap-6"
+          className="absolute top-20 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:top-1/4 sm:right-4 md:right-32 z-30 flex flex-col items-center gap-4 md:gap-6"
         >
           {/* Avatar Parallax */}
           <motion.div
@@ -172,7 +171,7 @@ export default function Home() {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="w-24 h-24 sm:w-32 sm:h-32 md:w-80 md:h-80 rounded-full overflow-hidden border-2 border-accent/50 shadow-[0_0_50px_rgba(204,255,0,0.15)]"
+            className="w-32 h-32 sm:w-40 sm:h-40 md:w-80 md:h-80 rounded-full overflow-hidden border-2 border-accent/50 shadow-[0_0_50px_rgba(204,255,0,0.15)]"
           >
             <img src={avatarImg} alt="Aditya Kumar Prasad" className="w-full h-full object-cover" />
           </motion.div>
@@ -194,10 +193,10 @@ export default function Home() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.6 }}
-          className="absolute bottom-12 right-4 md:right-12 max-w-[250px] md:max-w-sm text-right font-mono text-xs md:text-base text-muted z-20 flex flex-col items-end"
+          className="absolute bottom-24 md:bottom-12 right-4 md:right-12 max-w-[280px] md:max-w-sm text-right font-mono text-xs md:text-base text-muted z-20 flex flex-col items-end"
         >
           <p className="mb-2 text-fg">DEVSEC<span className="text-accent">OPS</span> & CLOUD ENGINEER</p>
-          <div className="hidden sm:flex flex-col items-end text-right w-full">
+          <div className="flex flex-col items-end text-right w-full">
             <span className="text-muted">Building cloud systems that are</span>
             <span className="relative flex justify-end w-full overflow-hidden h-[1.5em] text-accent font-bold mt-1">
               {titles.map((title, index) => (
