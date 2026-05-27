@@ -9,6 +9,7 @@ import Admin from './pages/Admin';
 import Certifications from './pages/Certifications';
 import LoadingScreen from './components/LoadingScreen';
 import { SplineScene } from './components/ui/spline-scene';
+import MobileWarning from './components/MobileWarning';
 
 const PageTransition = ({ children }: { children: React.ReactNode }) => (
   <motion.div
@@ -64,8 +65,11 @@ const AnimatedRoutes = memo(() => {
  */
 const RobotWidget = memo(() => {
   const [shaking, setShaking] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
+    setIsMobile(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768);
+    
     let timeoutId: ReturnType<typeof setTimeout>;
     const handleClick = () => {
       setShaking(true);
@@ -77,6 +81,8 @@ const RobotWidget = memo(() => {
       clearTimeout(timeoutId);
     };
   }, []);
+
+  if (isMobile) return null;
 
   return (
     <motion.div
@@ -107,6 +113,7 @@ const App = () => {
 
   return (
     <BrowserRouter>
+      {!isLoading && <MobileWarning />}
       <AnimatePresence>
         {isLoading && <LoadingScreen key="loading" onComplete={() => setIsLoading(false)} />}
       </AnimatePresence>
