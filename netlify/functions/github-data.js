@@ -6,7 +6,7 @@
 
 const GH_USER = 'dityakp';
 
-exports.handler = async function (event) {
+export const handler = async function (event) {
   const token = process.env.GITHUB_PAT;
 
   if (!token) {
