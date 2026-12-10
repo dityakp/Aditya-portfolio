@@ -54,12 +54,16 @@ export function SplineScene({ scene, className }: SplineSceneProps) {
     let latestX = 0;
     let latestY = 0;
     let rafPending = false;
+    // Cache rect — getBoundingClientRect forces a reflow when called every frame.
+    // Refresh only on resize since the robot widget is fixed-position.
+    let cachedRect = canvas.getBoundingClientRect();
+    const refreshRect = () => { cachedRect = canvas.getBoundingClientRect(); };
+    window.addEventListener('resize', refreshRect, { passive: true });
 
     const dispatchToCanvas = () => {
       rafPending = false;
       if (!canvasRef.current) return;
-      const canvas = canvasRef.current;
-      const rect = canvas.getBoundingClientRect();
+      const rect = cachedRect;
 
       const event = new PointerEvent('pointermove', {
         clientX: latestX,
@@ -93,6 +97,7 @@ export function SplineScene({ scene, className }: SplineSceneProps) {
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('resize', refreshRect);
       app.dispose();
     };
   }, [scene]);

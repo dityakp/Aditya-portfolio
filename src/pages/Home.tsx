@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useLayoutEffect, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useLayoutEffect, memo } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { Github, Linkedin, Terminal, Database, Cloud, Star, GitFork, ExternalLink, Download, Award, Cpu } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -36,64 +36,94 @@ const ScrollParallax: React.FC<ScrollParallaxProps> = ({ children, offset = 50, 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const transform = useTransform(scrollYProgress, [0, 1], [offset * speed, -offset * speed]);
   return (
-    <motion.div ref={ref} style={{ [direction]: transform }} className={className}>
+    <motion.div ref={ref} style={{ [direction]: transform, willChange: 'transform', backfaceVisibility: 'hidden' }} className={className}>
       {children}
     </motion.div>
   );
 };
 
 const ScrollReveal: React.FC<ScrollRevealProps> = ({ children, direction = 'up', className = "" }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 95%", "center center"] });
-  const y = direction === 'up' ? useTransform(scrollYProgress, [0, 1], [100, 0]) : 0;
-  const x = direction === 'left' ? useTransform(scrollYProgress, [0, 1], [-100, 0]) : direction === 'right' ? useTransform(scrollYProgress, [0, 1], [100, 0]) : 0;
-  const opacity = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const initialOffset =
+    direction === 'up' ? { y: 60, x: 0 } :
+    direction === 'left' ? { x: -60, y: 0 } :
+    { x: 60, y: 0 };
+
   return (
-    <motion.div ref={ref} style={{ x, y, opacity }} className={className}>
+    <motion.div
+      initial={{ opacity: 0, ...initialOffset }}
+      whileInView={{ opacity: 1, x: 0, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      style={{ willChange: 'transform, opacity' }}
+      className={className}
+    >
       {children}
     </motion.div>
   );
 };
 
 const ScrollScale: React.FC<ScrollScaleProps> = ({ children, className = "" }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 95%", "center center"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [0.8, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [0.3, 1]);
   return (
-    <motion.div ref={ref} style={{ scale, opacity }} className={className}>
+    <motion.div
+      initial={{ opacity: 0.3, scale: 0.88 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      style={{ willChange: 'transform, opacity' }}
+      className={className}
+    >
       {children}
     </motion.div>
   );
 };
 
 const heroSkills = ["DevSecOps", "Cloud Native", "AI/ML Integrator", "Infrastructure", "Vibe Coder"];
+const HERO_TITLES = ["scalable", "secure", "automated", "resilient", "blazing fast"] as const;
 
-export default function Home() {
+const HeroRotatingTitle = memo(() => {
   const [titleNumber, setTitleNumber] = useState(0);
-  const titles = useMemo(
-    () => ["scalable", "secure", "automated", "resilient", "blazing fast"],
-    []
-  );
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (titleNumber === titles.length - 1) {
-        setTitleNumber(0);
-      } else {
-        setTitleNumber(titleNumber + 1);
-      }
+      setTitleNumber((prev) => (prev === HERO_TITLES.length - 1 ? 0 : prev + 1));
     }, 2000);
     return () => clearTimeout(timeoutId);
-  }, [titleNumber, titles]);
+  }, [titleNumber]);
+
+  return (
+    <span className="relative flex justify-end w-full overflow-hidden h-[1.5em] text-accent font-bold mt-1">
+      {HERO_TITLES.map((title, index) => (
+        <motion.span
+          key={title}
+          className="absolute"
+          initial={{ opacity: 0, y: "-100%" }}
+          transition={{ type: "spring", stiffness: 50 }}
+          animate={
+            titleNumber === index
+              ? { y: 0, opacity: 1 }
+              : { y: titleNumber > index ? "-150%" : "150%", opacity: 0 }
+          }
+        >
+          {title}
+        </motion.span>
+      ))}
+    </span>
+  );
+});
+
+export default function Home() {
   // Restore scroll position when returning to Home
   useLayoutEffect(() => {
     const savedPos = sessionStorage.getItem('homeScrollY');
     if (savedPos) {
-      // Use setTimeout to allow layout to settle before scrolling
-      setTimeout(() => {
-        window.scrollTo(0, parseInt(savedPos, 10));
+      const targetY = parseInt(savedPos, 10);
+      const timer = setTimeout(() => {
+        sessionStorage.removeItem('homeScrollY');
+        // @ts-ignore
+        if (window.lenis) window.lenis.scrollTo(targetY, { immediate: true });
+        else window.scrollTo(0, targetY);
       }, 50);
+      return () => clearTimeout(timer);
     }
     // Intentionally removed the unmount listener here because the exit 
     // animation delays unmounting until after scroll has jumped to 0
@@ -105,22 +135,17 @@ export default function Home() {
   // Parallax transforms for Hero
   const yHeroText = useTransform(scrollYProgress, [0, 1], [0, 600]);
   const yAvatar = useTransform(scrollYProgress, [0, 1], [0, 1000]);
-  const rotateAvatar = useTransform(scrollYProgress, [0, 1], [0, 60]);
   const opacityHero = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
-  // Parallax transforms for other sections
+  // Parallax transforms for sections (consolidated to reduce active transforms)
   const yAboutBg = useTransform(scrollYProgress, [0, 0.5], [0, 200]);
-  const yGithubBg = useTransform(scrollYProgress, [0.2, 0.7], [0, 300]);
-  const yProjectsBg = useTransform(scrollYProgress, [0.3, 0.8], [0, 250]);
   const yExpBg = useTransform(scrollYProgress, [0.4, 0.9], [0, 200]);
-  const ySkillsBg = useTransform(scrollYProgress, [0.6, 1], [0, 200]);
-  const yCertBg = useTransform(scrollYProgress, [0.7, 1], [0, 200]);
 
   return (
     <div ref={containerRef} className="relative">
       {/* Hero Section */}
       <section className="relative h-[100svh] flex flex-col justify-center px-4 sm:px-6 md:px-12 pt-20 overflow-hidden">
-        <motion.div style={{ y: yHeroText, opacity: opacityHero }} className="z-20 relative">
+        <motion.div style={{ y: yHeroText, opacity: opacityHero, willChange: 'transform, opacity' }} className="z-20 relative">
           <motion.h1
             initial={{ opacity: 0, y: 100 }}
             animate={{ opacity: 1, y: 0 }}
@@ -162,12 +187,11 @@ export default function Home() {
         </motion.div>
 
         <motion.div
-          style={{ y: yAvatar }}
+          style={{ y: yAvatar, willChange: 'transform' }}
           className="absolute top-20 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:top-1/4 sm:right-4 md:right-32 z-30 flex flex-col items-center gap-4 md:gap-6"
         >
           {/* Avatar Parallax */}
           <motion.div
-            style={{ rotate: rotateAvatar }}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -198,23 +222,7 @@ export default function Home() {
           <p className="mb-2 text-fg">DEVSEC<span className="text-accent">OPS</span> & CLOUD ENGINEER</p>
           <div className="flex flex-col items-end text-right w-full">
             <span className="text-muted">Building cloud systems that are</span>
-            <span className="relative flex justify-end w-full overflow-hidden h-[1.5em] text-accent font-bold mt-1">
-              {titles.map((title, index) => (
-                <motion.span
-                  key={index}
-                  className="absolute"
-                  initial={{ opacity: 0, y: "-100%" }}
-                  transition={{ type: "spring", stiffness: 50 }}
-                  animate={
-                    titleNumber === index
-                      ? { y: 0, opacity: 1 }
-                      : { y: titleNumber > index ? "-150%" : "150%", opacity: 0 }
-                  }
-                >
-                  {title}
-                </motion.span>
-              ))}
-            </span>
+            <HeroRotatingTitle />
           </div>
         </motion.div>
 
@@ -234,14 +242,9 @@ export default function Home() {
         <div className="absolute top-1/4 right-1/4 w-32 h-32 md:w-64 md:h-64 border border-surface rounded-full opacity-20 animate-spin-slow pointer-events-none" style={{ animationDuration: '20s' }}></div>
       </section>
 
-      {/* Marquee */}
-      {/* Marquee */}
+      {/* Marquee — pure CSS, runs entirely on compositor thread */}
       <div className="w-full bg-accent text-bg py-3 md:py-4 overflow-hidden border-y border-bg relative z-20 flex">
-        <motion.div
-          animate={{ x: [0, "-50%"] }}
-          transition={{ repeat: Infinity, ease: "linear", duration: 25 }}
-          className="font-sans text-xl md:text-2xl uppercase flex gap-4 md:gap-8 whitespace-nowrap w-max"
-        >
+        <div className="font-sans text-xl md:text-2xl uppercase flex gap-4 md:gap-8 whitespace-nowrap w-max animate-marquee">
           {/* First set */}
           <span>AWS</span><span>•</span>
           <span>CURSOR</span><span>•</span>
@@ -281,12 +284,12 @@ export default function Home() {
           <span>GEMINI CLI</span><span>•</span>
           <span>OPENCLAW</span><span>•</span>
           <span>COMET</span><span>•</span>
-        </motion.div>
+        </div>
       </div>
 
       {/* About & Stats */}
-      <section id="about" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/70 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: yAboutBg }} className="absolute top-0 right-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
+      <section id="about" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/80 overflow-hidden">
+        <motion.div style={{ y: yAboutBg, willChange: 'transform' }} className="absolute top-0 right-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
           ABOUT
         </motion.div>
         <ScrollReveal direction="up" className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
@@ -294,7 +297,7 @@ export default function Home() {
             <h2 className="text-4xl md:text-6xl font-sans mb-6">SYS_INFO</h2>
             <div className="font-mono text-sm text-muted space-y-4 relative z-10">
               <p><span className="text-accent">LOCATION:</span> Bhubaneswar, India</p>
-              <p><span className="text-accent">EDUCATION:</span> BCA @ Gandhi National College (2023-2026)</p>
+              <p><span className="text-accent">EDUCATION:</span> BCA @ Gandhi National College (2023-2026) | CGPA: <span className="text-fg">8.0</span></p>
               <p><span className="text-accent">STATUS:</span> Available for opportunities</p>
             </div>
             
@@ -333,10 +336,10 @@ export default function Home() {
                 { val: "26", label: "Grad Year" },
                 { val: "24/7", label: "Uptime Mindset" }
               ].map((stat, i) => (
-                <ScrollParallax key={i} direction="y" offset={30} speed={1 + (i * 0.5)}>
+                <div key={i}>
                   <div className="text-4xl md:text-5xl font-sans text-accent mb-2">{stat.val}</div>
                   <div className="text-[10px] md:text-xs text-muted uppercase tracking-widest">{stat.label}</div>
-                </ScrollParallax>
+                </div>
               ))}
             </div>
           </div>
@@ -344,10 +347,10 @@ export default function Home() {
       </section>
 
       {/* GitHub Live Integration */}
-      <section id="github" className="py-16 sm:py-24 md:py-32 border-b border-surface relative z-20 bg-surface/30 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: yGithubBg }} className="absolute top-10 left-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
+      <section id="github" className="py-16 sm:py-24 md:py-32 border-b border-surface relative z-20 bg-surface/35 overflow-hidden">
+        <div className="absolute top-10 left-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
           GITHUB
-        </motion.div>
+        </div>
 
         <div className="relative z-10">
           <ContainerScroll
@@ -417,10 +420,10 @@ export default function Home() {
       </section>
 
       {/* Projects */}
-      <section id="projects" className="pt-0 pb-16 sm:pb-24 md:pb-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/70 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: yProjectsBg }} className="absolute top-64 right-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
+      <section id="projects" className="pt-0 pb-16 sm:pb-24 md:pb-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/80 overflow-hidden">
+        <div className="absolute top-64 right-0 text-[15vw] font-sans text-surface opacity-30 pointer-events-none select-none">
           PROJECTS
-        </motion.div>
+        </div>
 
         <div className="relative z-10 max-w-7xl mx-auto">
           {/* Integrated Lamp Header */}
@@ -508,7 +511,7 @@ export default function Home() {
                   </div>
 
                   {/* Content Body */}
-                  <div className="p-6 md:p-8 lg:p-10 flex-grow flex flex-col relative z-10 bg-surface/5 backdrop-blur-sm">
+                  <div className="p-6 md:p-8 lg:p-10 flex-grow flex flex-col relative z-10 bg-surface/10">
                     <a href={project.link} target="_blank" rel="noopener noreferrer" className="absolute top-6 right-6 md:top-8 md:right-8 text-muted hover:text-accent transition-colors z-20">
                       <ExternalLink size={24} />
                     </a>
@@ -543,8 +546,8 @@ export default function Home() {
       </section>
 
       {/* Experience */}
-      <section id="experience" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/70 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: yExpBg }} className="absolute top-20 right-0 text-[12vw] font-sans text-surface opacity-30 pointer-events-none select-none">
+      <section id="experience" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/80 overflow-hidden">
+        <motion.div style={{ y: yExpBg, willChange: 'transform' }} className="absolute top-20 right-0 text-[12vw] font-sans text-surface opacity-30 pointer-events-none select-none">
           EXPERIENCE
         </motion.div>
 
@@ -567,10 +570,10 @@ export default function Home() {
 
 
       {/* Skills Matrix */}
-      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-surface/30 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: ySkillsBg }} className="absolute top-10 left-0 text-[15vw] font-sans text-bg opacity-60 pointer-events-none select-none">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-surface/35 overflow-hidden">
+        <div className="absolute top-10 left-0 text-[15vw] font-sans text-bg opacity-60 pointer-events-none select-none">
           TECH
-        </motion.div>
+        </div>
 
         <div className="relative z-10">
           <ScrollReveal direction="up">
@@ -625,10 +628,10 @@ export default function Home() {
       </section>
 
       {/* Certifications (Teaser) */}
-      <section id="certifications" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/70 backdrop-blur-sm overflow-hidden" style={{ transform: 'translateZ(0)' }}>
-        <motion.div style={{ y: yCertBg }} className="absolute top-10 right-0 text-[10vw] font-sans text-surface opacity-30 pointer-events-none select-none">
+      <section id="certifications" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 border-b border-surface relative z-20 bg-bg/80 overflow-hidden">
+        <div className="absolute top-10 right-0 text-[10vw] font-sans text-surface opacity-30 pointer-events-none select-none">
           CERTIFICATIONS
-        </motion.div>
+        </div>
 
         <div className="relative z-10 max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
           <ScrollReveal direction="left" className="md:w-1/2">

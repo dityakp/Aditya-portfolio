@@ -4,9 +4,9 @@ import { Cloud, Server, Lock, FileText, Award, Calendar, FileBadge } from 'lucid
 export const experiencesData = [
   {
     id: "pearlthoughts",
-    role: "DevOps Engineer Intern (Winter Cohort)",
+    role: "DevOps Engineer Intern",
     company: "Pearl Thoughts Pvt. Ltd",
-    date: "Dec 2025 — Feb 2026",
+    date: "Dec 2025 — Aug 2026",
     appointmentDate: "December 3, 2025",
     desc: "Collaborated directly with the Founder and engineering team to align infrastructure strategy with product requirements. Engineered containerized application deployments on AWS ECS Fargate using Docker. Defined Infrastructure as Code using Terraform. Designed CI/CD automation workflows using GitHub Actions to streamline build and deployment lifecycle. Executed Blue/Green deployment strategy via AWS CodeDeploy. Implemented centralized logging and monitoring using AWS CloudWatch.",
     tags: ["Docker", "AWS ECS Fargate", "GitHub Actions", "Terraform", "AWS CodeDeploy", "AWS CloudWatch"],
@@ -34,7 +34,7 @@ export const experiencesData = [
   },
   {
     id: "bccl",
-    role: "DevOps Engineer Intern",
+    role: "Technical Support Intern (L1)",
     company: "Bharat Coking Coal Limited",
     date: "Jun 2025 — Jul 2025",
     appointmentDate: "June 25, 2025",

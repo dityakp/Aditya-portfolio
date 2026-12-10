@@ -1,53 +1,54 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { Link, useLocation } from 'react-router-dom';
 import { Github, Linkedin } from 'lucide-react';
 
-export default function Footer() {
+const FOOTER_TITLES = ["scalable", "secure", "automated", "resilient", "blazing fast"] as const;
+
+const FooterRotatingTitle = memo(() => {
   const [titleNumber, setTitleNumber] = useState(0);
-  const titles = useMemo(
-    () => ["scalable", "secure", "automated", "resilient", "blazing fast"],
-    []
-  );
-  const location = useLocation();
-  const isContactPage = location.pathname === '/contact';
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (titleNumber === titles.length - 1) {
-        setTitleNumber(0);
-      } else {
-        setTitleNumber(titleNumber + 1);
-      }
+      setTitleNumber((prev) => (prev === FOOTER_TITLES.length - 1 ? 0 : prev + 1));
     }, 2000);
     return () => clearTimeout(timeoutId);
-  }, [titleNumber, titles]);
+  }, [titleNumber]);
+
+  return (
+    <span className="relative overflow-hidden h-[1.2em] w-full mt-2">
+      {FOOTER_TITLES.map((title, index) => (
+        <motion.span
+          key={title}
+          className="absolute uppercase"
+          initial={{ opacity: 0, y: "-100%" }}
+          transition={{ type: "spring", stiffness: 50 }}
+          animate={
+            titleNumber === index
+              ? { y: 0, opacity: 1 }
+              : { y: titleNumber > index ? "-150%" : "150%", opacity: 0 }
+          }
+        >
+          {title}?
+        </motion.span>
+      ))}
+    </span>
+  );
+});
+
+export default function Footer() {
+  const location = useLocation();
+  const isContactPage = location.pathname === '/contact';
 
   const { scrollYProgress } = useScroll();
   const yFooterText = useTransform(scrollYProgress, [0.8, 1], [200, 0]);
 
   return (
-    <footer className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 bg-accent/90 backdrop-blur-md text-bg relative overflow-hidden z-20" style={{ transform: 'translateZ(0)' }}>
+    <footer className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 bg-accent/95 text-bg relative overflow-hidden z-20">
       <div className="relative z-10">
         <div className="text-3xl md:text-6xl font-sans mb-6 md:mb-12 flex flex-col">
           <span>READY TO BUILD SOMETHING</span>
-          <span className="relative overflow-hidden h-[1.2em] w-full mt-2">
-            {titles.map((title, index) => (
-              <motion.span
-                key={index}
-                className="absolute uppercase"
-                initial={{ opacity: 0, y: "-100%" }}
-                transition={{ type: "spring", stiffness: 50 }}
-                animate={
-                  titleNumber === index
-                    ? { y: 0, opacity: 1 }
-                    : { y: titleNumber > index ? "-150%" : "150%", opacity: 0 }
-                }
-              >
-                {title}?
-              </motion.span>
-            ))}
-          </span>
+          <FooterRotatingTitle />
         </div>
         {!isContactPage && (
           <Link to="/contact" className="block text-[12vw] md:text-[8vw] leading-none font-sans hover:text-surface transition-colors mb-12 md:mb-16">
@@ -72,7 +73,7 @@ export default function Footer() {
       </div>
 
       {/* Massive background text with Parallax */}
-      <motion.div style={{ y: yFooterText }} className="absolute -bottom-10 md:-bottom-20 -right-4 md:-right-10 text-[40vw] md:text-[30vw] font-sans text-bg opacity-30 pointer-events-none leading-none">
+      <motion.div style={{ y: yFooterText, willChange: 'transform' }} className="absolute -bottom-10 md:-bottom-20 -right-4 md:-right-10 text-[40vw] md:text-[30vw] font-sans text-bg opacity-30 pointer-events-none leading-none">
         AKP
       </motion.div>
     </footer>

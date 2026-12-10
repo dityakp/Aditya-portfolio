@@ -20,6 +20,9 @@ export function GooeyText({
 }: GooeyTextProps) {
   const text1Ref = React.useRef<HTMLSpanElement>(null);
   const text2Ref = React.useRef<HTMLSpanElement>(null);
+  // Unique filter ID per instance — prevents collision when rendered multiple times
+  const filterId = React.useId().replace(/:/g, "");
+  const filterUrl = `url(#threshold-${filterId})`;
 
   React.useEffect(() => {
     let textIndex = 0;
@@ -102,7 +105,7 @@ export function GooeyText({
     <div className={cn("relative", className)}>
       <svg className="absolute h-0 w-0" aria-hidden="true" focusable="false">
         <defs>
-          <filter id="threshold">
+          <filter id={`threshold-${filterId}`}>
             <feColorMatrix
               in="SourceGraphic"
               type="matrix"
@@ -117,7 +120,7 @@ export function GooeyText({
 
       <div
         className="w-full h-full relative flex items-center justify-start"
-        style={{ filter: "url(#threshold)" }}
+        style={{ filter: filterUrl }}
       >
         <span
           ref={text1Ref}
