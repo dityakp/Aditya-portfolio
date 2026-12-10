@@ -159,3 +159,14 @@
 .animate-crt {
   animation: crt-flicker 0.15s infinite;
 }
+
+/* Marquee — GPU-composited translateX, zero JS per frame */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 25s linear infinite;
+  will-change: transform;
+}

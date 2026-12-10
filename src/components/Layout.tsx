@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useCallback, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Linkedin, Download, Menu, X } from 'lucide-react';
+import { Linkedin, Menu, X } from 'lucide-react';
+import { frame, cancelFrame } from 'motion/react';
 import Lenis from 'lenis';
 import WebGLFluid from 'webgl-fluid';
 
@@ -16,17 +17,17 @@ const FluidBackground = () => {
         IMMEDIATE: false,
         AUTO: false,
         INTERVAL: 3000,
-        SIM_RESOLUTION: 64,          // Lowered from 128 — 4x less GPU computation
-        DYE_RESOLUTION: 256,         // Lowered from 1024 — 16x less texture memory
-        CAPTURE_RESOLUTION: 256,     // Lowered from 512
-        DENSITY_DISSIPATION: 1.5,    // Higher = dissipates faster = less to render
-        VELOCITY_DISSIPATION: 1.0,   // Higher = less persistent trails
+        SIM_RESOLUTION: 64,
+        DYE_RESOLUTION: 256,
+        CAPTURE_RESOLUTION: 256,
+        DENSITY_DISSIPATION: 1.5,
+        VELOCITY_DISSIPATION: 1.0,
         PRESSURE: 0.1,
-        PRESSURE_ITERATIONS: 8,      // Lowered from 20 — fewer solver passes per frame
+        PRESSURE_ITERATIONS: 8,
         CURL: 15,
         SPLAT_RADIUS: 0.4,
         SPLAT_FORCE: 6000,
-        SHADING: false,              // Disabled — saves a full-screen shader pass
+        SHADING: false,
         COLORFUL: false,
         COLOR_UPDATE_SPEED: 0,
         PAUSED: false,
@@ -37,38 +38,46 @@ const FluidBackground = () => {
       });
     }
 
-    // Throttle mousemove to ~120fps to ensure smooth tracking on 144Hz monitors
+    // Throttle to ~60fps and map to 0.5x canvas — cuts GPU fill-rate by 75%
     let lastMove = 0;
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       const now = performance.now();
-      if (now - lastMove < 8) return; // Skip if <8ms since last event
+      if (now - lastMove < 16) return;
       lastMove = now;
       if (canvasRef.current) {
         const event = new MouseEvent('mousemove', {
           clientX: e.clientX,
           clientY: e.clientY,
-          bubbles: true,
+          bubbles: false,
+        });
+        Object.defineProperties(event, {
+          offsetX: { value: e.clientX * 0.5 },
+          offsetY: { value: e.clientY * 0.5 },
         });
         canvasRef.current.dispatchEvent(event);
       }
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-    };
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 w-full h-full z-0"
+      className="fixed top-0 left-0 z-0"
       style={{
-        width: '100vw',
-        height: '100vh',
+        width: '50vw',
+        height: '50vh',
+        transform: 'scale(2) translateZ(0)',
+        transformOrigin: 'top left',
         pointerEvents: 'none',
-        opacity: 0.8
+        opacity: 0.8,
+        // Own compositor layer — prevents the fluid canvas from being
+        // re-composited with page content on every scroll / paint cycle.
+        willChange: 'transform',
+        contain: 'strict',
       }}
     />
   );
@@ -79,55 +88,75 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    // Initialize Lenis for smooth scrolling
+    // Synchronize Lenis onto Motion's frame loop so scroll updates and
+    // Motion scroll transforms stay locked to the exact same rAF tick.
     const lenis = new Lenis({
-      lerp: 0.1,  // Increased from 0.05 — fewer interpolation frames needed to converge
+      lerp: 0.1,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
       wheelMultiplier: 1,
-      touchMultiplier: 2,
+      touchMultiplier: 1.5,
+      syncTouch: false,
+      autoRaf: false,
+      anchors: true,
+      stopInertiaOnNavigate: true,
     });
-    
+
     // @ts-ignore
     window.lenis = lenis;
 
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    let rafId = requestAnimationFrame(raf);
+    const update = (data: { timestamp: number }) => {
+      lenis.raf(data.timestamp);
+    };
+    frame.setup(update, true);
 
-    // Add Firefox class for CSS optimizations
     if (navigator.userAgent.includes('Firefox')) {
       document.documentElement.classList.add('is-firefox');
     }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelFrame(update);
       lenis.destroy();
       // @ts-ignore
       delete window.lenis;
     };
   }, []);
 
+  useEffect(() => {
+    const t = setTimeout(() => {
+      // @ts-ignore
+      window.lenis?.resize();
+    }, 350);
+    return () => clearTimeout(t);
+  }, [location.pathname]);
+
   return (
     <div className="min-h-screen bg-bg text-fg selection:bg-accent selection:text-bg relative">
-      {/* Soft Glowing Background Image */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
+      {/* Background image — promoted to its own GPU layer immediately so it
+          never participates in page-level repaint or scroll compositing. */}
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        style={{ willChange: 'transform', contain: 'strict' }}
+      >
         <img
           src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=60&w=1280&auto=format&fit=crop"
           alt="Glowing Background"
           className="w-full h-full object-cover opacity-[0.15]"
           loading="lazy"
           decoding="async"
+          fetchPriority="low"
         />
-        {/* Gradient overlay to ensure text remains readable */}
         <div className="absolute inset-0 bg-gradient-to-b from-bg/80 via-bg/90 to-bg"></div>
       </div>
 
       <FluidBackground />
-      <div className="noise-overlay z-10 pointer-events-none"></div>
+
+      {/* Noise overlay — purely decorative, isolated from layout & paint */}
+      <div
+        className="noise-overlay z-10 pointer-events-none"
+        style={{ contain: 'strict' }}
+      ></div>
 
       {/* Navigation */}
       <nav className="fixed top-0 left-0 w-full p-4 md:p-6 flex justify-between items-center z-40 bg-bg/80 backdrop-blur-md border-b border-surface/50 shadow-sm transition-all duration-300">
@@ -152,7 +181,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Link to="/contact" className="hidden sm:block font-mono text-xs md:text-sm border border-fg px-3 py-2 md:px-4 md:py-2 hover:bg-fg hover:text-bg transition-colors uppercase">
             Init Contact
           </Link>
-          {/* Mobile Menu Toggle */}
           {location.pathname === '/' && (
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden text-fg hover:text-accent transition-colors p-1">
               {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}

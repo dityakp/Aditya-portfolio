@@ -59,7 +59,7 @@ function LoginScreen({ onLogin }: { onLogin: (pw: string) => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);  //for serving the cls: cd /app && npm start && ls 
 
   useEffect(() => {
     inputRef.current?.focus();

@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, useCallback, memo, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import Layout from './components/Layout';
 import Home from './pages/Home';
-import ExperienceDetails from './pages/ExperienceDetails';
-import Contact from './pages/Contact';
-import Admin from './pages/Admin';
-import Certifications from './pages/Certifications';
 import LoadingScreen from './components/LoadingScreen';
 import { SplineScene } from './components/ui/spline-scene';
 import MobileWarning from './components/MobileWarning';
+
+// Lazy-load non-critical routes — keeps initial bundle lean
+const ExperienceDetails = lazy(() => import('./pages/ExperienceDetails'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Admin = lazy(() => import('./pages/Admin'));
+const Certifications = lazy(() => import('./pages/Certifications'));
 
 const PageTransition = ({ children }: { children: React.ReactNode }) => (
   <motion.div
@@ -49,10 +51,10 @@ const AnimatedRoutes = memo(() => {
         {/* @ts-ignore */}
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<PageTransition><Home /></PageTransition>} />
-          <Route path="/experience/:id" element={<PageTransition><ExperienceDetails /></PageTransition>} />
-          <Route path="/certifications" element={<PageTransition><Certifications /></PageTransition>} />
-          <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
-          <Route path="/admin" element={<PageTransition><Admin /></PageTransition>} />
+          <Route path="/experience/:id" element={<Suspense fallback={null}><PageTransition><ExperienceDetails /></PageTransition></Suspense>} />
+          <Route path="/certifications" element={<Suspense fallback={null}><PageTransition><Certifications /></PageTransition></Suspense>} />
+          <Route path="/contact" element={<Suspense fallback={null}><PageTransition><Contact /></PageTransition></Suspense>} />
+          <Route path="/admin" element={<Suspense fallback={null}><PageTransition><Admin /></PageTransition></Suspense>} />
         </Routes>
       </AnimatePresence>
     </>
@@ -60,25 +62,35 @@ const AnimatedRoutes = memo(() => {
 });
 
 /**
- * RobotWidget — isolated into its own memo'd component so that the
- * click-triggered shake state never causes Layout or AnimatedRoutes to re-render.
+ * RobotWidget — isolated subtree so click-shake state never re-renders Layout.
+ * Spline is deferred 3 s after mount so its WebGL init doesn't compete with
+ * the page's first paint, Lenis start-up, and fluid canvas initialisation.
  */
 const RobotWidget = memo(() => {
   const [shaking, setShaking] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [splineReady, setSplineReady] = useState(false);
 
   useEffect(() => {
-    setIsMobile(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768);
-    
+    setIsMobile(
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      window.innerWidth <= 768
+    );
+
+    // Give the page 3 s to fully paint before loading the Spline WebGL scene.
+    const deferTimer = setTimeout(() => setSplineReady(true), 3000);
+
     let timeoutId: ReturnType<typeof setTimeout>;
     const handleClick = () => {
       setShaking(true);
       timeoutId = setTimeout(() => setShaking(false), 400);
     };
     window.addEventListener('click', handleClick, { passive: true });
+
     return () => {
       window.removeEventListener('click', handleClick);
       clearTimeout(timeoutId);
+      clearTimeout(deferTimer);
     };
   }, []);
 
@@ -99,10 +111,12 @@ const RobotWidget = memo(() => {
       } : { duration: 0 }}
     >
       <div className="w-full h-full pointer-events-auto">
-        <SplineScene
-          scene="/nexbot_by_aximoris.spline"
-          className="w-full h-full"
-        />
+        {splineReady && (
+          <SplineScene
+            scene="/nexbot_by_aximoris.spline"
+            className="w-full h-full"
+          />
+        )}
       </div>
     </motion.div>
   );
@@ -118,7 +132,6 @@ const App = () => {
         {isLoading && <LoadingScreen key="loading" onComplete={() => setIsLoading(false)} />}
       </AnimatePresence>
 
-      {/* Robot is its own isolated subtree — clicks don't bubble up to re-render App */}
       <RobotWidget />
 
       <Layout>

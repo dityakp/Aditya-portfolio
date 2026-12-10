@@ -51,7 +51,7 @@ export function ElegantShape({
                     repeat: Number.POSITIVE_INFINITY,
                     ease: "easeInOut",
                 }}
-                style={{ width, height }}
+                style={{ width, height, willChange: 'transform' }}
                 className="relative"
             >
                 <div
