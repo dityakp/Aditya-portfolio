@@ -10,7 +10,7 @@
 const REPO_OWNER = 'dityakp';
 const REPO_NAME = 'Aditya-portfolio';
 
-exports.handler = async function (event) {
+export const handler = async function (event) {
   // CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return {
